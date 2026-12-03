@@ -141,26 +141,26 @@ function sendData() {
     var adminUrl = base + "?admin=1#" + encoded;
     var clientUrl = base + "#" + encoded;
 
-    var msg = "Новая заявка МедID!\nФИО: " + fio + "\nГруппа крови: " + blood + "\nЗдоровье: " + health + "\nКонтакты: " + contacts + "\nОт себя: " + (notes || "Нет") + "\n\nАдмин-ссылка для QR:\n" + adminUrl + "\n\nСсылка клиента:\n" + clientUrl;
+    var br = String.fromCharCode(10);
+    var msg = "Новая заявка МедID!" + br + "ФИО: " + fio + br + "Группа крови: " + blood + br + "Здоровье: " + health + br + "Контакты: " + contacts + br + "От себя: " + (notes || "Нет") + br + br + "Админ-ссылка для QR:" + br + adminUrl + br + br + "Ссылка клиента:" + br + clientUrl;
 
-    fetch("https://telegram.org" + TG_TOKEN + "/sendMessage", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: TG_CHAT, text: msg })
-    });
+    var tgUrl = "https://telegram.org" + TG_TOKEN + "/sendMessage?chat_id=" + TG_CHAT + "&text=" + encodeURIComponent(msg);
 
-    fetch("https://web3forms.com", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ access_key: MAIL_KEY, subject: "Заявка МедID: " + fio, message: msg })
-    }).then(function() {
+    Promise.all([
+        fetch(tgUrl),
+        fetch("https://web3forms.com", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ access_key: MAIL_KEY, subject: "Заявка МедID: " + fio, message: msg })
+        })
+    ]).then(function() {
         document.getElementById("form-view").style.display = "none";
         document.getElementById("header-sub").style.display = "none";
         document.getElementById("success-view").style.display = "block";
-    }).catch(function() {
-        document.getElementById("form-view").style.display = "none";
-        document.getElementById("header-sub").style.display = "none";
-        document.getElementById("success-view").style.display = "block";
+    }).catch(function(e) {
+        alert("Ошибка сети: " + e.message);
+        btn.disabled = false;
+        btn.innerText = "Отправить данные";
     });
 }
 
